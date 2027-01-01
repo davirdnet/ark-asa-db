@@ -1,10 +1,10 @@
-﻿# Mods Ativos (ASA â€” CurseForge)
+# Mods Ativos (ASA — CurseForge)
 
-| Mod | ID | FunÃ§Ã£o |
+| Mod | ID | Função |
 |---|---|---|
-| Variant Cycle Tool: Structure Custom Cosmetics | 1112161 | CosmÃ©ticos de estrutura |
-| Pelayori's Cryo Storage (Crossplay!) | 928793 | Criopods |
-| Element And Tribute Transfers [Open Source] | 928661 | TransferÃªncia de elemento/tributos |
-| Custom Dino Levels | 928708 | DistribuiÃ§Ã£o de nÃ­veis |
+| Variant Cycle Tool | 1112161 | Cosméticos de estrutura |
+| Pelayori's Cryo Storage | 928793 | Criopods |
+| Element And Tribute Transfers | 928661 | Transferência de elemento/tributos |
+| Custom Dino Levels | 928708 | Distribuição de níveis |
 | Cleanup 5050 Tool | 1016938 | Limpeza |
-| Genetic Traits Cloning | 1186543 | Clonagem de traÃ§os |
+| Genetic Traits Cloning | 1186543 | Clonagem de traços |

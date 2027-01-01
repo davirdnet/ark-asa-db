@@ -1,10 +1,10 @@
-﻿# Broodmother Lysrix â€” The Island (ASA)
+# Broodmother Lysrix — The Island (ASA)
 
-## Engramas Tek desbloqueados (Alpha)
+## Engramas Tek (Alpha)
 | Dificuldade | Engramas |
 |---|---|
-| Gamma (5) | Tek Replicator, Tek Foundation, Tek Quarter & Triangle Ceiling, Tek Triangle & Quarter Foundation, Tek Triangle Roof & Corner |
-| Beta (9) | Tek Boots, Tek Ceiling & Hatchframe, Tek Fence Foundation & Support, Tek Ladder, Tek Pillar, Tek Quarter Wall & Railing, Tek Roof/Ramp & Stairs, Tek Sloped Wall, Tek Wall/Doorways & Windowframe |
-| Alpha (3) | Tek Helmet, Tek Turret, Mosasaur Tek Saddle |
+| Gamma (5) | Tek Replicator, Foundation, Quarter/Triangle Ceiling, Triangle/Quarter Foundation, Triangle Roof/Corner |
+| Beta (9) | Tek Boots, Ceiling/Hatchframe, Fence Foundation/Support, Ladder, Pillar, Quarter Wall/Railing, Roof/Ramp/Stairs, Sloped Wall, Wall/Doorways/Windowframe |
+| Alpha (3) | Tek Helmet, Turret, Mosasaur Saddle |
 
-## Total no Alpha: 17 engramas Tek
+Total: 17 engramas Tek

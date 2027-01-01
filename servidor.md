@@ -1,20 +1,20 @@
-﻿# ConfiguraÃ§Ãµes do Servidor (Nitrado)
+# Configurações do Servidor (Nitrado)
 
 ## Dificuldade
 | Config | Valor |
 |---|---|
 | OverrideOfficialDifficulty | 5 |
-| MaxDifficulty | false (desativado no painel) |
-| DinoCountMultiplier | 1.2 (ignorado pelo ASA â€” bug conhecido) |
+| MaxDifficulty | false |
+| DinoCountMultiplier | 1.2 (bug ASA) |
 
-## CriaÃ§Ã£o
+## Criação
 | Config | Valor |
 |---|---|
 | BabyMatureSpeedMultiplier | 20.0 |
 | BabyCuddleIntervalMultiplier | 0.2 |
 | BabyImprintAmountMultiplier | 10 |
-| MatingIntervalMultiplier | 0.1 (painel) |
-| EggHatchSpeedMultiplier | 20.0 (painel) |
+| MatingIntervalMultiplier | 0.1 |
+| EggHatchSpeedMultiplier | 20.0 |
 
 ## Outras
 | Config | Valor |
