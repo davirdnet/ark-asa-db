@@ -1,0 +1,39 @@
+﻿site_name: Ark Montanha â€” Base de Conhecimento
+site_url: https://davirndet.github.io/ark-asa-db/
+theme:
+  name: material
+  language: pt
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: blue
+      toggle:
+        icon: material/weather-night
+        name: Modo escuro
+    - scheme: slate
+      primary: blue
+      toggle:
+        icon: material/weather-sunny
+        name: Modo claro
+nav:
+  - InÃ­cio: index.md
+  - Astraeos: astraeos.md
+  - Scorched Earth: scorched-earth.md
+  - Bosses:
+      - Hydra (Astraeos): bosses/hydra-astraos.md
+      - DragÃ£o (The Island): bosses/dragon-island.md
+      - Broodmother (The Island): bosses/broodmother-island.md
+      - Megapithecus (The Island): bosses/megapithecus-island.md
+      - Caverna Tek (The Island): bosses/cavetech-island.md
+  - Servidor: servidor.md
+  - Mods: mods.md
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
