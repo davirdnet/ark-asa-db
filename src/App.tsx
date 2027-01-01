@@ -217,7 +217,7 @@ export default function App() {
       <div className={`${container} flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6`}>
         <Brand />
         <p className="text-sm text-fog">Base de conhecimento da comunidade Ark Montanha.</p>
-        <a href="https://github.com/davirndet/ark-asa-db" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-mint hover:underline">Repositório no GitHub<Icon name="external" className="size-4" /></a>
+        <a href="https://github.com/davirdnet/ark-asa-db" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-mint hover:underline">Repositório no GitHub<Icon name="external" className="size-4" /></a>
       </div>
     </footer>
     <dialog ref={search} aria-labelledby="search-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-sm border border-line bg-ink p-5 text-paper backdrop:bg-black/75 sm:p-6">

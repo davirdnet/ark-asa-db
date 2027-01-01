@@ -1,4 +1,4 @@
-export const source = 'https://github.com/davirndet/ark-asa-db/blob/main/'
+export const source = 'https://github.com/davirdnet/ark-asa-db/blob/main/'
 
 type Section = [heading: string, content: string]
 type MapCard = { tag: string; description: string; image?: string; accent?: string; related?: string[] }
@@ -6,9 +6,20 @@ type Guide = { title: string; category: string; path?: string; sections: Section
 
 // Add a guide with a `map` field to publish it in Mapas ativos and in search.
 export const guides: Record<string, Guide> = {
+  'the-island': { title: 'The Island', category: 'Mapas', map: {
+    tag: 'MAPA INICIAL', description: 'Primeiro mapa da jornada do servidor.', image: 'ark-valley.webp', related: ['dragao', 'broodmother', 'megapithecus', 'caverna-tek'],
+  }, sections: [
+    ['Progresso da jornada', `Encontro|Gamma|Beta|Alpha
+Broodmother (Aranha)|Feito|Não informado|Feito
+Megapithecus (Macaco)|Não informado|Feito|Feito
+Dragão|Feito|Não informado|Feito
+Cavetek (Overseer)|Feito|Não informado|Derrotado`],
+  ] },
   astraeos: { title: 'Astraeos', category: 'Mapas', path: 'astraeos.html', map: {
     tag: 'MITOLOGIA GREGA', description: 'Ilhas míticas, ruínas antigas e os recursos para encarar a Hydra.', image: 'ark-astraeos.webp', related: ['hydra'],
   }, sections: [
+    ['Progresso da jornada', `Encontro|Gamma|Beta|Alpha
+Hydra Beta|Não informado|Feito (vitória com facilidade)|Não informado`],
     ['Recursos', `Recurso|Fonte|Coordenadas|Coletor confirmado
 Metal|Montanhas|31.3/10.8; 40.4/16.6; 47-49/19|A confirmar
 Obsidiana|Vulcão Therokis|64.5/61.9; 97.2/60.8|A confirmar
@@ -128,7 +139,8 @@ Genetic Traits Cloning|1186543|Clonagem de traços`],
   ] },
 }
 
-export const maps = Object.entries(guides).flatMap(([id, guide]) =>
-  guide.map ? [{ id, title: guide.title, ...guide.map }] : [],
+const mapOrder = ['the-island', 'astraeos', 'scorched-earth'] as const
+export const maps = mapOrder.flatMap(id =>
+  guides[id]?.map ? [{ id, title: guides[id].title, ...guides[id].map }] : [],
 )
 export const bossGuides = Object.entries(guides).filter(([, guide]) => guide.category.startsWith('Bosses'))
