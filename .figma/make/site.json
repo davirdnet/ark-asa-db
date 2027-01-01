@@ -1,0 +1,11 @@
+{
+  "description": "Base de conhecimento do servidor Ark Montanha para ARK: Survival Ascended.",
+  "robots": {
+    "index": true
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "ARK ASA DB — Ark Montanha"
+}
