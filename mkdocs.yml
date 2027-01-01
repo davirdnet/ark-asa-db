@@ -1,6 +1,7 @@
 ﻿site_name: Ark Montanha â€” Base de Conhecimento
 site_url: https://davirndet.github.io/ark-asa-db/
 theme:
+  site_url: https://davirndet.github.io/ark-asa-db/
   name: material
   language: pt
   features:
