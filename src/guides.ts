@@ -1,4 +1,4 @@
-export const source = 'https://github.com/davirdnet/ark-asa-db/blob/main/'
+export const source = 'https://github.com/davirndet/ark-asa-db/blob/main/'
 
 type Section = [heading: string, content: string]
 type MapCard = { tag: string; description: string; image?: string; accent?: string; related?: string[] }
