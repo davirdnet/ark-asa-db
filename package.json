@@ -7,20 +7,28 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "rag:index": "node rag/index.mjs",
+    "rag:search": "node rag/search.mjs",
+    "rag:wiki:test": "node rag/wiki-ingest-v2.mjs --titles=\"Doedicurus|Lost_Colony|ARK:_Survival_Ascended\" --output=rag/wiki-test-index.json",
+    "rag:wiki:limit": "node rag/wiki-ingest-v2.mjs --limit=50 --output=rag/wiki-limit-index.json",
+    "rag:wiki:full": "node rag/wiki-ingest-v2.mjs --output=rag/wiki-asa-index.json",
+    "rag:wiki:resume": "node rag/wiki-ingest-v2.mjs --from=ARK:_Survival_Ascended/Patch/84.28 --output=rag/wiki-resume-index.json",
+    "rag:combine": "node rag/combine-index.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^6.0.0",
-    "tailwindcss": "^4.0.0",
-    "@tailwindcss/vite": "^4.0.0",
     "oxfmt": "^0.76.0",
+    "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
     "vite": "^8.1.7"
   }
