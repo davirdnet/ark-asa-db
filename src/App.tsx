@@ -15,6 +15,7 @@ const icons = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   back: 'M20 12H5m6 6-6-6 6-6',
   pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  chevron: 'm6 9 6 6 6-6',
 }
 
 function Icon({ name, className = 'size-5' }: { name: keyof typeof icons; className?: string }) {
@@ -37,7 +38,10 @@ function Brand() {
 
 const container = 'mx-auto w-full max-w-[1328px] px-5 sm:px-8 lg:px-12'
 const nav = [
-  ['Início', '#inicio'], ['Mapas', '#mapas'], ['Mapa de recursos', '#mapa-recursos'], ['Bosses', '#bosses'], ['Servidor', '#guia/servidor'], ['Mods', '#guia/mods'],
+  ['Início', '#inicio'], ['Mapa de recursos', '#mapa-recursos'], ['Servidor', '#guia/servidor'], ['Mods', '#guia/mods'],
+] as const
+const progressNav = [
+  ['Mapas', '#mapas'], ['Boss', '#bosses'],
 ] as const
 const primary = 'inline-flex min-h-12 items-center justify-center gap-3 rounded-sm bg-mint px-5 text-sm font-bold text-ink transition-colors hover:bg-[#a4f8de]'
 const secondary = 'inline-flex min-h-12 items-center justify-center gap-3 rounded-sm border border-[#5b7478] bg-ink/65 px-5 text-sm font-semibold text-paper transition-colors hover:border-mint hover:text-mint'
@@ -65,9 +69,10 @@ function Home() {
           ARK: Survival<br /><span className="text-mint">Ascended</span>
         </h1>
         <p className="mt-6 max-w-[425px] text-lg leading-6 text-[#d1dedc]">Seu guia de sobrevivência no <strong className="font-semibold text-paper">Ark Montanha</strong>. Explore mapas, encontre recursos e prepare-se para os chefes.</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <a href="#mapas" className={primary}><Icon name="map" />Explorar mapas<Icon name="arrow" className="size-4" /></a>
-          <a href="#bosses" className={secondary}><Icon name="swords" />Guias de bosses</a>
+        <h2 className="mt-7 font-display text-2xl leading-none font-bold tracking-wide uppercase">Nosso Progresso</h2>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <a href="#mapas" className={primary}><Icon name="map" />Mapas<Icon name="arrow" className="size-4" /></a>
+          <a href="#bosses" className={secondary}><Icon name="swords" />Boss</a>
         </div>
         <div className="mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#8ca8a545] pt-4 font-mono text-xs tracking-[.13em] text-[#c1d3d1] uppercase sm:w-fit">
           <span className="flex items-center gap-2"><span className="size-1.5 rounded-full bg-mint shadow-[0_0_10px_#72edc6]" />Servidor Ark Montanha</span>
@@ -172,147 +177,218 @@ function Pages({ page }: { page: string }) {
 const currentPage = () => window.location.hash.slice(1) || 'inicio'
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-type RagEntry = { title: string; text: string; source?: string }
-type RagIndex = { entries: RagEntry[] }
-type Translator = (text: string, options: Record<string, unknown>) => Promise<Array<{ translation_text?: string }>>
-let translatorPromise: Promise<Translator> | null = null
+type RagEntry = { title: string; text: string; source?: string; normalized: string }
+type RagIndex = { entries: Array<{ title: string; text: string; source?: string }> }
 
-async function getTranslator() {
-  if (!translatorPromise) {
-    translatorPromise = import('@huggingface/transformers').then(async module => {
-      const pipeline = module.pipeline as (task: string, model: string, options: Record<string, unknown>) => Promise<Translator>
-      return pipeline('translation', 'Xenova/nllb-200-distilled-600M', { dtype: 'q8' })
-    })
-  }
-  return translatorPromise
+const ragStopWords = new Set(['qual', 'quais', 'tem', 'têm', 'no', 'na', 'nos', 'nas', 'do', 'da', 'dos', 'das', 'de', 'para', 'como', 'onde', 'quando', 'por', 'que', 'uma', 'uns', 'umas', 'com', 'sem', 'the', 'and'])
+const ragMapTerms = new Set(['astraeos', 'scorched', 'earth', 'island', 'lost', 'colony', 'colonia', 'perdida', 'mapa', 'mapas'])
+const ragGenericTerms = new Set(['criatura', 'criaturas', 'creature', 'creatures', 'exclusivo', 'exclusivos', 'exclusiva', 'exclusivas', 'unique', 'dino', 'dinos', 'dados', 'confirmado', 'confirmada'])
+const ragDifficultyTerms = new Set(['alpha', 'beta', 'gamma'])
+const ragEntityTerms = new Set(['hydra', 'dragao', 'dragon', 'broodmother', 'megapithecus', 'cavetek', 'caverna tek', 'tek cave', 'overseer', 'doedicurus', 'therizino', 'morellatops', 'petroleo', 'oil', 'metal', 'obsidiana', 'cristal', 'enxofre', 'engramas', 'engrama'])
+const ragSubjectTerms = new Set(['hydra', 'dragao', 'dragon', 'broodmother', 'megapithecus', 'cavetek', 'caverna tek', 'tek cave', 'overseer', 'doedicurus', 'therizino', 'morellatops'])
+const ragAliases: Record<string, string[]> = {
+  cavetek: ['cavetek', 'caverna tek', 'tek cave'],
+  caverna: ['caverna', 'cavetek'],
+  overseer: ['overseer', 'caverna tek'],
+  dragao: ['dragao', 'dragon'],
+  dragon: ['dragon', 'dragao'],
+  petroleo: ['petroleo', 'oil'],
+  oil: ['oil', 'petroleo'],
+  areia: ['areia', 'sand', 'sandpile', 'arenito'],
+  metal: ['metal'],
+  hydra: ['hydra'],
+  broodmother: ['broodmother'],
+  megapithecus: ['megapithecus'],
+  doedicurus: ['doedicurus'],
 }
 
-async function translateToPortuguese(text: string) {
-  const translator = await getTranslator()
-  const chunks: string[] = []
-  let current = ''
-  for (const line of text.split(/\n+/)) {
-    const candidate = current ? `${current}\n${line}` : line
-    if (candidate.length <= 600) current = candidate
-    else {
-      if (current) chunks.push(current)
-      current = line
-    }
-  }
-  if (current) chunks.push(current)
-  const translated = await Promise.all(chunks.map(async chunk => {
-    const output = await translator(chunk, { src_lang: 'eng_Latn', tgt_lang: 'por_Latn', max_new_tokens: 512 })
-    return output[0]?.translation_text ?? chunk
-  }))
-  return translated.join('\n')
+function isConfirmedEntry(entry: { title: string; text: string }) {
+  const text = entry.text.trim()
+  if (!text || text.startsWith('#REDIRECT')) return false
+  if (entry.title === 'Sem título' || entry.title === 'Regras de ouro') return false
+  return /(^|\n)\s*-?\s*jogo:\s*ASA\b/i.test(text) && /(^|\n)\s*-\s*mapa:/i.test(text)
+}
+
+function expandTerms(terms: string[]) {
+  return [...new Set(terms.flatMap(term => ragAliases[term] ?? [term]))]
+}
+
+function queryTerms(query: string) {
+  return expandTerms(normalize(query).split(/[^a-z0-9]+/).filter(term => term.length > 2 && !ragStopWords.has(term)))
+}
+
+function distinctiveTerms(terms: string[]) {
+  return terms.filter(term => !ragMapTerms.has(term) && !ragGenericTerms.has(term))
+}
+
+function coreTerms(terms: string[]) {
+  const distinctive = distinctiveTerms(terms)
+  const specific = distinctive.filter(term => !ragDifficultyTerms.has(term))
+  return specific.length ? specific : distinctive
+}
+
+function factLines(text: string) {
+  return text.split(/\r?\n/).map(line => line.trim()).filter(line => line.startsWith('- '))
+}
+
+function isMetaFact(line: string) {
+  return /^-\s*(fonte|verificado_em|jogo):/i.test(line)
+}
+
+function lineMatches(line: string, terms: string[]) {
+  const normalizedLine = normalize(line)
+  return terms.some(term => normalizedLine.includes(term))
+}
+
+function mentionedMaps(query: string) {
+  const normalizedQuery = normalize(query)
+  const maps: string[] = []
+  if (normalizedQuery.includes('astraeos')) maps.push('astraeos')
+  if (normalizedQuery.includes('scorched')) maps.push('scorched')
+  if (normalizedQuery.includes('lost colony') || normalizedQuery.includes('colonia perdida')) maps.push('lost colony')
+  if (normalizedQuery.includes('the island') || /(^|[^a-z])island([^a-z]|$)/.test(normalizedQuery)) maps.push('the island')
+  return maps
+}
+
+function entryMatchesMaps(entry: RagEntry, maps: string[]) {
+  if (!maps.length) return true
+  return maps.some(map => entry.normalized.includes(map))
 }
 
 function retrieveConfirmed(query: string, entries: RagEntry[]) {
-  const normalizedQuery = normalize(query)
-  const stopWords = new Set(['qual', 'quais', 'tem', 'têm', 'no', 'na', 'nos', 'nas', 'do', 'da', 'dos', 'das', 'de', 'para', 'como', 'onde', 'quando', 'por', 'que'])
-  const terms = normalizedQuery.split(/[^a-z0-9]+/).filter(term => term.length > 2 && !stopWords.has(term))
-  const phrase = normalizedQuery.trim()
-  const entityTerms = new Set(['hydra', 'dragao', 'broodmother', 'megapithecus', 'cavetek', 'overseer', 'astraeos', 'scorched', 'petróleo', 'petroleo', 'doedicurus', 'therizino', 'morellatops'])
-  const hasLostColony = normalizedQuery.includes('lost colony')
-  const lostColonyConfirmed = entries.some(entry => normalize(entry.text).includes('lost colony'))
-  if (hasLostColony && !lostColonyConfirmed) return []
-  return entries
+  const terms = queryTerms(query)
+  const distinctive = distinctiveTerms(terms)
+  const core = coreTerms(terms)
+  const phrase = normalize(query).trim()
+  const maps = mentionedMaps(query)
+  const confirmed = entries.filter(entry => isConfirmedEntry(entry) && entryMatchesMaps(entry, maps))
+  const hasLostColony = maps.includes('lost colony')
+  if (hasLostColony && !confirmed.some(entry => entry.normalized.includes('lost colony'))) return []
+  return confirmed
     .map(entry => {
-      const text = normalize(entry.text)
+      const text = entry.normalized
       const matchedTerms = terms.filter(term => text.includes(term))
-      const termScore = matchedTerms.length * 2
+      const distinctiveHits = distinctive.filter(term => text.includes(term))
+      const coreHits = core.filter(term => text.includes(term))
+      const titleHits = terms.filter(term => normalize(entry.title).includes(term)).length
       const phraseScore = phrase.length > 2 && text.includes(phrase) ? 6 : 0
-      const titleBoost = normalize(entry.title).includes('lost colony') ? 10 : 0
-      const singleEntity = terms.length === 1 && entityTerms.has(terms[0])
-      const sufficientTerms = matchedTerms.length >= 2 || singleEntity
-      return { ...entry, score: sufficientTerms ? termScore + phraseScore + titleBoost : 0 }
+      const confirmedBoost = 8
+      const sufficient = core.length >= 2 ? coreHits.length >= 2 : core.length ? coreHits.length > 0 : matchedTerms.length > 0
+      const score = sufficient ? matchedTerms.length * 2 + distinctiveHits.length * 4 + coreHits.length * 4 + titleHits * 3 + phraseScore + confirmedBoost : 0
+      return { ...entry, score }
     })
     .filter(entry => entry.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
 }
 
+function relevantFacts(query: string, entry: RagEntry) {
+  const terms = queryTerms(query)
+  const entities = terms.filter(term => ragEntityTerms.has(term))
+  const subjects = terms.filter(term => ragSubjectTerms.has(term))
+  const distinctive = subjects.length ? subjects : entities.length ? entities : coreTerms(terms)
+  const facts = factLines(entry.text).filter(line => !isMetaFact(line))
+  const mapFact = facts.find(line => /^-\s*mapa:/i.test(line))
+  const contentFacts = facts.filter(line => !/^-\s*mapa:/i.test(line))
+  if (!distinctive.length) return [mapFact, ...contentFacts].filter((line): line is string => Boolean(line)).slice(0, 12)
+  const matchedIndexes = contentFacts.flatMap((line, index) => lineMatches(line, distinctive) ? [index] : [])
+  if (!matchedIndexes.length) return mapFact ? [mapFact] : []
+  const selected = contentFacts.filter((_, index) => {
+    if (matchedIndexes.includes(index)) return true
+    const previous = [...matchedIndexes].reverse().find(match => match < index)
+    const next = matchedIndexes.find(match => match > index)
+    return previous != null && next != null && next - previous <= 2
+  })
+  return [mapFact, ...selected].filter((line): line is string => Boolean(line)).slice(0, 12)
+}
+
 function isJourneyQuestion(query: string) {
   return /(progresso|jornada|squad|equipe|derrotado|derrotada|derrota|feito|feita|concluido|concluida|completado|completada)/.test(normalize(query))
 }
 
-function AnswerView({ text }: { text: string }) {
-  const normalized = text.replace(/^##\s*/, '').trim()
-  const segments = normalized.split(/\s+-\s+/)
-  const titleRaw = segments[0]?.replace(/\s+criaturas exclusivas$/i, '') ?? ''
-  const title = titleRaw.includes('Colônia Perdida') ? 'Colônia Perdida — Criaturas Exclusivas' : titleRaw
-  const map = segments.find(segment => /^mapa:/i.test(segment))?.replace(/^mapa:\s*/i, '')
-  const unique = segments.find(segment => /^criaturas únicas:/i.test(segment))?.replace(/^criaturas únicas:\s*/i, '')
-  const newCreatures = segments.find(segment => /^novas criaturas:/i.test(segment))?.replace(/^novas criaturas:\s*/i, '')
-  const observation = segments.find(segment => /^cryolophosaurus/i.test(segment))
-  const hasStructured = Boolean(map || unique || newCreatures || observation)
-
-  if (!hasStructured) {
-    const fallback = text.split(/\n|\s+-\s+/).map(line => line.trim()).filter(Boolean)
-    return <div className="space-y-2">{fallback.map((line, index) => <p key={`${line}-${index}`} className="text-sm leading-6 text-fog">{line}</p>)}</div>
-  }
-
+function AnswerSection({ title, facts }: { title: string; facts: string[] }) {
+  const map = facts.find(fact => /^mapa:/i.test(fact))?.replace(/^mapa:\s*/i, '')
+  const unique = facts.find(fact => /^(criaturas únicas|unique creatures):/i.test(fact))?.replace(/^[^:]+:\s*/, '')
+  const newCreatures = facts.find(fact => /^(novas criaturas|new creatures):/i.test(fact))?.replace(/^[^:]+:\s*/, '')
+  const rest = facts.filter(fact => !/^(mapa|criaturas únicas|unique creatures|novas criaturas|new creatures):/i.test(fact))
   const chips = (value?: string) => value?.split(',').map(item => item.trim()).filter(Boolean) ?? []
-  return <div className="space-y-4">
+  return <section className="space-y-3">
     <h4 className="font-display text-2xl font-bold uppercase text-paper">{title}</h4>
     {map && <p className="inline-flex rounded-sm border border-mint/40 bg-mint/10 px-2.5 py-1 text-xs font-semibold tracking-wider text-mint uppercase">Mapa: {map}</p>}
     {unique && <section><h5 className="mb-2 text-xs font-semibold tracking-wider text-mint uppercase">Criaturas únicas</h5><div className="flex flex-wrap gap-2">{chips(unique).map(name => <span key={name} className="rounded-sm border border-line bg-ink px-2.5 py-1 text-sm text-paper">{name}</span>)}</div></section>}
     {newCreatures && <section><h5 className="mb-2 text-xs font-semibold tracking-wider text-mint uppercase">Novas criaturas</h5><div className="flex flex-wrap gap-2">{chips(newCreatures).map(name => <span key={name} className="rounded-sm border border-line bg-ink px-2.5 py-1 text-sm text-paper">{name}</span>)}</div></section>}
-    {observation && <p className="border-l-2 border-mint/60 pl-3 text-sm leading-6 text-fog">{observation}</p>}
-  </div>
+    {rest.length > 0 && <ul className="space-y-2">{rest.map(fact => <li key={fact} className="border-l-2 border-mint/40 pl-3 text-sm leading-6 text-fog">{fact}</li>)}</ul>}
+  </section>
+}
+
+function AnswerView({ text }: { text: string }) {
+  const sections = text.split(/\n(?=##\s)/).map(block => block.trim()).filter(Boolean).map(block => {
+    const lines = block.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    const title = lines[0]?.replace(/^##\s*/, '') ?? 'Fato confirmado'
+    const facts = lines.filter(line => line.startsWith('- ')).map(line => line.replace(/^-\s*/, ''))
+    return { title, facts }
+  })
+  return <div className="space-y-5">{sections.map(section => <AnswerSection key={section.title} title={section.title} facts={section.facts} />)}</div>
 }
 
 function buildConfirmedAnswer(query: string, entries: RagEntry[]) {
-  const baseTerms = normalize(query).split(/[^a-z0-9]+/).filter(term => term.length > 2)
-  const terms = baseTerms.flatMap(term => {
-    if (term === 'dinos') return ['dinos', 'creatures']
-    if (term === 'exclusivos' || term === 'exclusivas') return [term, 'unique']
-    if (term === 'criaturas') return ['criaturas', 'creatures']
-    return [term]
-  })
-  const lines = entries[0]?.text.split(/\r?\n/) ?? []
-  const answerLines = lines.filter(line => !/^\s*-\s*(fonte|verificado_em|jogo):/i.test(line))
-  const matchingIndexes = answerLines.flatMap((line, index) => {
-    const normalizedLine = normalize(line)
-    return terms.some(term => normalizedLine.includes(term)) ? [index] : []
-  })
-  const relevantIndexes = new Set<number>()
-  matchingIndexes.forEach(index => {
-    relevantIndexes.add(index)
-    if (index + 1 < lines.length) relevantIndexes.add(index + 1)
-  })
-  const relevantLines = matchingIndexes.length ? answerLines.filter((_, index) => relevantIndexes.has(index)) : answerLines.slice(0, 12)
-  return relevantLines.slice(0, 12).join('\n')
+  return entries.map(entry => {
+    const facts = relevantFacts(query, entry)
+    return facts.length ? `## ${entry.title}\n${facts.join('\n')}` : ''
+  }).filter(Boolean).join('\n\n')
 }
 
 export default function App() {
   const [page, setPage] = useState(currentPage)
   const [menu, setMenu] = useState(false)
+  const [progressOpen, setProgressOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [ragQuery, setRagQuery] = useState('')
+  const [ragSearchQuery, setRagSearchQuery] = useState('')
   const [ragEntries, setRagEntries] = useState<RagEntry[]>([])
   const [ragError, setRagError] = useState(false)
-  const [ragTranslated, setRagTranslated] = useState('')
-  const [ragTranslationLoading, setRagTranslationLoading] = useState(false)
-  const [ragTranslationError, setRagTranslationError] = useState(false)
   const search = useRef<HTMLDialogElement>(null)
   const ragSearch = useRef<HTMLDialogElement>(null)
+  const progressMenu = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
   const previousPage = useRef<string | null>(null)
   const home = page === 'inicio' || page === 'mapas'
+  const progressActive = page === 'mapas' || page === 'bosses' || maps.some(map => page === `guia/${map.id}`) || bossGuides.some(([id]) => page === `guia/${id}`)
 
   useEffect(() => {
-    const navigate = () => { setPage(currentPage()); setMenu(false) }
+    const navigate = () => { setPage(currentPage()); setMenu(false); setProgressOpen(false) }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
   useEffect(() => {
+    if (!progressOpen) return
+    const close = (event: MouseEvent) => { if (!progressMenu.current?.contains(event.target as Node)) setProgressOpen(false) }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setProgressOpen(false) }
+    document.addEventListener('mousedown', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [progressOpen])
+
+  useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}rag-index.json`)
       .then(response => response.ok ? response.json() : Promise.reject())
-      .then((index: RagIndex) => setRagEntries(index.entries))
+      .then((index: RagIndex) => setRagEntries(index.entries.filter(isConfirmedEntry).map(entry => ({
+        title: entry.title,
+        text: entry.text,
+        source: entry.source ?? entry.text.match(/^\s*-\s*fonte:\s*(https?:\/\/.+)$/m)?.[1],
+        normalized: normalize(`${entry.title} ${entry.text}`),
+      }))))
       .catch(() => setRagError(true))
   }, [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRagSearchQuery(ragQuery), 180)
+    return () => window.clearTimeout(timer)
+  }, [ragQuery])
 
   useEffect(() => {
     document.title = `${page.startsWith('guia/') ? `${guides[page.slice(5)]?.title ?? 'Guia'} — ` : page === 'bosses' ? 'Bosses — ' : page === 'mapa-recursos' ? 'Mapa de recursos — ' : ''}ARK ASA DB`
@@ -323,48 +399,41 @@ export default function App() {
   }, [page])
 
   const matches = Object.entries(guides).filter(([, guide]) => normalize(`${guide.title} ${guide.category} ${guide.map?.tag ?? ''} ${guide.map?.description ?? ''} ${guide.sections.flat().join(' ')}`).includes(normalize(query.trim())))
-  const ragJourneyQuestion = ragQuery.trim() ? isJourneyQuestion(ragQuery) : false
-  const ragMatches = ragQuery.trim() && !ragJourneyQuestion ? retrieveConfirmed(ragQuery, ragEntries) : []
-  const ragAnswer = ragMatches.length ? buildConfirmedAnswer(ragQuery, ragMatches) : ''
+  const ragJourneyQuestion = ragSearchQuery.trim() ? isJourneyQuestion(ragSearchQuery) : false
+  const ragMatches = ragSearchQuery.trim() && !ragJourneyQuestion ? retrieveConfirmed(ragSearchQuery, ragEntries) : []
+  const ragAnswer = ragMatches.length ? buildConfirmedAnswer(ragSearchQuery, ragMatches) : ''
   const ragSource = ragMatches[0]?.source ?? ragMatches[0]?.text.match(/^\s*-\s*fonte:\s*(https?:\/\/.+)$/m)?.[1]
 
-  useEffect(() => {
-    let active = true
-    if (!ragAnswer) {
-      setRagTranslated('')
-      setRagTranslationLoading(false)
-      setRagTranslationError(false)
-      return () => { active = false }
-    }
-    setRagTranslationLoading(true)
-    setRagTranslationError(false)
-    translateToPortuguese(ragAnswer).then(answer => {
-      if (active) setRagTranslated(answer)
-    }).catch(() => {
-      if (active) setRagTranslationError(true)
-    }).finally(() => {
-      if (active) setRagTranslationLoading(false)
-    })
-    return () => { active = false }
-  }, [ragAnswer])
-
   const openSearch = () => { setQuery(''); search.current?.showModal() }
-  const openRagSearch = () => { setRagQuery(''); ragSearch.current?.showModal() }
+  const openRagSearch = () => { setRagQuery(''); setRagSearchQuery(''); ragSearch.current?.showModal() }
 
   return <>
     <header className="sticky top-0 z-20 border-b border-line bg-[#0c1316]">
       <div className={`${container} flex min-h-[72px] items-center justify-between gap-3`}>
         <Brand />
         <nav aria-label="Navegação principal" className={`${menu ? 'flex' : 'hidden'} absolute inset-x-0 top-full flex-col border-b border-line bg-[#0c1316] px-5 pb-3 md:static md:flex md:flex-row md:items-stretch md:gap-6 md:border-0 md:bg-transparent md:p-0 lg:gap-8`}>
-          {nav.map(([label, href]) => {
-            const active = page === href.slice(1) || (label === 'Mapas' && maps.some(map => page === `guia/${map.id}`)) || (label === 'Bosses' && bossGuides.some(([id]) => page === `guia/${id}`))
-            return <a key={label} aria-current={active ? 'page' : undefined} href={href} onClick={() => setMenu(false)} className={`flex min-h-11 items-center border-b-2 text-sm font-semibold md:min-h-[71px] ${active ? 'border-mint text-mint' : 'border-transparent text-fog hover:text-paper'}`}>{label}</a>
+          <a aria-current={page === 'inicio' ? 'page' : undefined} href="#inicio" onClick={() => { setMenu(false); setProgressOpen(false) }} className={`flex min-h-11 items-center border-b-2 text-sm font-semibold md:min-h-[71px] ${page === 'inicio' ? 'border-mint text-mint' : 'border-transparent text-fog hover:text-paper'}`}>Início</a>
+          <div ref={progressMenu} className="relative flex flex-col md:justify-center">
+            <button type="button" aria-expanded={progressOpen} aria-haspopup="menu" aria-controls="progresso-menu" onClick={() => setProgressOpen(open => !open)} className={`flex min-h-11 cursor-pointer items-center gap-1.5 border-b-2 text-sm font-semibold md:min-h-[71px] ${progressActive || progressOpen ? 'border-mint text-mint' : 'border-transparent text-fog hover:text-paper'}`}>
+              Nosso Progresso
+              <Icon name="chevron" className={`size-4 transition-transform ${progressOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {progressOpen && <div id="progresso-menu" role="menu" aria-label="Nosso Progresso" className="mb-1 flex flex-col border-l border-line pl-3 md:absolute md:top-full md:left-0 md:z-30 md:mb-0 md:min-w-[168px] md:border md:border-line md:bg-[#0c1316] md:py-1 md:pl-0 md:shadow-lg">
+              {progressNav.map(([label, href]) => {
+                const active = page === href.slice(1) || (label === 'Mapas' && maps.some(map => page === `guia/${map.id}`)) || (label === 'Boss' && bossGuides.some(([id]) => page === `guia/${id}`))
+                return <a key={label} role="menuitem" aria-current={active ? 'page' : undefined} href={href} onClick={() => { setMenu(false); setProgressOpen(false) }} className={`flex min-h-11 items-center px-0 text-sm font-semibold md:px-4 ${active ? 'text-mint' : 'text-fog hover:text-paper'}`}>{label}</a>
+              })}
+            </div>}
+          </div>
+          {nav.slice(1).map(([label, href]) => {
+            const active = page === href.slice(1)
+            return <a key={label} aria-current={active ? 'page' : undefined} href={href} onClick={() => { setMenu(false); setProgressOpen(false) }} className={`flex min-h-11 items-center border-b-2 text-sm font-semibold md:min-h-[71px] ${active ? 'border-mint text-mint' : 'border-transparent text-fog hover:text-paper'}`}>{label}</a>
           })}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
           <button type="button" onClick={openRagSearch} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-mint/50 bg-panel px-2.5 text-sm font-semibold text-mint hover:border-mint hover:bg-mint/10" aria-label="Perguntar ao banco confirmado"><Icon name="database" className="size-4" /><span className="hidden lg:inline">Perguntar</span></button>
           <button type="button" onClick={openSearch} className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-sm border border-line bg-panel px-2.5 text-sm font-semibold text-fog hover:border-mint hover:text-mint" aria-label="Buscar guias"><Icon name="search" className="size-4" /><span className="hidden lg:inline">Buscar</span></button>
-          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-sm border border-line text-fog md:hidden" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} /></button>
+          <button type="button" className="grid size-11 cursor-pointer place-items-center rounded-sm border border-line text-fog md:hidden" aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} onClick={() => { setMenu(!menu); setProgressOpen(false) }}><Icon name={menu ? 'close' : 'menu'} /></button>
         </div>
       </div>
     </header>
@@ -385,9 +454,9 @@ export default function App() {
       </label>
       {ragError && <p className="mt-4 text-sm text-[#ffc595]">Não foi possível carregar o índice confirmado.</p>}
       {!ragError && ragJourneyQuestion && <p className="mt-4 text-[#ffc595]">Essa pergunta é sobre progresso da squad. O campo Perguntar consulta apenas dados do jogo ASA.</p>}
-      {!ragError && !ragJourneyQuestion && ragQuery.trim() && !ragMatches.length && <p className="mt-4 text-fog">Não tenho dado ASA confirmado para essa pergunta.</p>}
-      {ragAnswer && <section className="relative mt-5 min-h-48 rounded-sm border border-line bg-panel p-4 pb-10"><h3 className="font-display text-2xl font-bold uppercase text-mint">Resposta confirmada</h3>{ragTranslationLoading ? <p className="mt-3 text-sm leading-6 text-fog">Traduzindo resposta para português...</p> : <div className="mt-3">{ragTranslated ? <AnswerView text={ragTranslated} /> : ragTranslationError ? <p className="whitespace-pre-line text-sm leading-6 text-fog">{ragAnswer}</p> : null}</div>}{ragTranslationError && <p className="mt-2 text-[10px] text-[#ffc595]">Tradução local indisponível; resposta original exibida.</p>}{ragSource ? <a href={ragSource} target="_blank" rel="noreferrer" className="absolute bottom-3 left-4 max-w-[calc(100%-2rem)] break-all text-[10px] leading-4 text-fog hover:text-mint">Fonte: {ragSource}</a> : <p className="absolute bottom-3 left-4 text-[10px] leading-4 text-fog">Fonte: RAG confirmado · ASA</p>}</section>}
-      {ragMatches.length > 0 && <section className="mt-5"><h3 className="mb-3 font-display text-2xl font-bold uppercase">Contexto recuperado</h3><div className="space-y-3">{ragMatches.map(match => <article key={match.title} className="rounded-sm border border-line bg-panel p-4"><h4 className="font-semibold text-mint">{match.title}</h4><p className="mt-2 whitespace-pre-line text-sm leading-5 text-fog">{match.text}</p></article>)}</div></section>}
+      {!ragError && !ragJourneyQuestion && ragSearchQuery.trim() && !ragMatches.length && <p className="mt-4 text-fog">Não tenho dado ASA confirmado para essa pergunta.</p>}
+      {ragAnswer && <section className="relative mt-5 min-h-48 rounded-sm border border-line bg-panel p-4 pb-10"><h3 className="font-display text-2xl font-bold uppercase text-mint">Resposta confirmada</h3><div className="mt-3"><AnswerView text={ragAnswer} /></div>{ragSource ? <a href={ragSource} target="_blank" rel="noreferrer" className="absolute bottom-3 left-4 max-w-[calc(100%-2rem)] break-all text-[10px] leading-4 text-fog hover:text-mint">Fonte: {ragSource}</a> : <p className="absolute bottom-3 left-4 text-[10px] leading-4 text-fog">Fonte: RAG confirmado · ASA</p>}</section>}
+      {ragMatches.length > 0 && <section className="mt-5"><h3 className="mb-3 font-display text-2xl font-bold uppercase">Contexto recuperado</h3><div className="space-y-3">{ragMatches.map(match => <article key={match.title} className="rounded-sm border border-line bg-panel p-4"><h4 className="font-semibold text-mint">{match.title}</h4><ul className="mt-2 space-y-1.5">{relevantFacts(ragSearchQuery, match).map(fact => <li key={fact} className="text-sm leading-5 text-fog">{fact.replace(/^-\s*/, '')}</li>)}</ul></article>)}</div></section>}
     </dialog>
     <dialog ref={search} aria-labelledby="search-title" className="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-sm border border-line bg-ink p-5 text-paper backdrop:bg-black/75 sm:p-6">
       <div className="mb-4 flex items-center justify-between gap-3"><h2 id="search-title" className="font-display text-3xl font-bold uppercase">Buscar guias</h2><button className="grid size-11 cursor-pointer place-items-center rounded-sm border border-line hover:text-mint" type="button" onClick={() => search.current?.close()} aria-label="Fechar busca"><Icon name="close" /></button></div>

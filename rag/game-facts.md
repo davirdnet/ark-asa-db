@@ -93,9 +93,19 @@
 - jogo: ASA
 - mapa: Scorched Earth (ASA Remastered)
 - Megachelon NÃO existe no mapa
-- Petróleo: Oil Vein em 33.068/68.919; 36.563/68.974; 35.322/75.709; 41.805/71.627; 49.411/62.489; 51.019/67.098; 53.842/63.021 (Oil Pump)
-- Metal/Cristal/Obsidiana: 24, 24 (noroeste)
-- Areia: Arenito (Sandstone); Doedicurus (114/nó) e Rock Elemental (59/nó) funcionam aqui
+- Petróleo: Oil Vein em 33.068/68.919; 36.563/68.974; 35.322/75.709; 41.805/71.627; 49.411/62.489; 51.019/67.098; 53.842/63.021 (Oil Pump); 23 veias no mapa
+- Metal: montanhas noroeste 19.6/22.9 e 24.3/22.8 (rico); sudoeste 78.5/43.0
+- Cristal: montanhas noroeste 24.4/25.7
+- Obsidiana: montanhas sudoeste 74.3/34.1; Tumba dos Tiranos 32.7/29.0 (subterrâneo)
+- Enxofre: cavernas — Tumba dos Tiranos 33.8/28.4; Túneis Velhos 58.2/42.9; Ruínas de Nosti 79.6/81.2
+- Sal: dunas sudeste 78.8/93.6; badlands leste 58.9/77.5
+- Pérola de sílica: Caverna do Oásis 71.1/39.1; cânions norte 31.8/50.9
+- Areia: Arenito (Sandstone) 81.3/36.7; 51.2/51.1; 55.1/79.2; Doedicurus (114/nó) e Rock Elemental (59/nó) funcionam aqui
+- Seiva de cacto: desertos 64.7/75.2; 70.0/52.4
+- Seda: arbustos 50.3/74.6; 66.2/57.2
+- Veia de água: Water Well; 44 veias no mapa (ex. 51.6/44.6; 62.8/50.3)
+- Obeliscos: azul 17.3/33.9; verde 50.0/74.4; vermelho 71.1/39.2
+- Cavernas: Tumba dos Tiranos 28.2/29.1 (Crag); Túneis Velhos 58.8/47.7 (Gatekeeper); Ruínas de Nosti 78.9/76.1 (Destroyer); Oásis 73.6/40.2; Trincheira 59.1/16.2
 - Criaturas: Morellatops, Wyvern, Rock Elemental, Doedicurus, Oil Jug Bug
 - Não há Oil Rocks; petróleo só de Oil Vein (Oil Pump)
 - Mecânicas: água evapora, geradores desgastam, tempestades de areia, superaquecimento
